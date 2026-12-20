@@ -9,7 +9,7 @@ predecessor: Master_Citation_v15.1.1
 successor: Master_Citation_v15.1.7
 continuity_snapshot: v3.9 (2025-11-09)
 tags: [MirrorDNA™, ActiveMirror™, Reflect, Enterprise, Tri-Twin, AGI², AHP, TQI, Trust-by-Design™]
-checksum_sha256: 4ab3b1d4a83335c8232e2acf3824ce704c8441ebaddba3fbf8b166202e3339da
+checksum_sha256: d11e8de6b2401405a7e7da1035ace29b861380a1ddc7144a295e2cd6629df5f4
 canonical_status: Active · Governing
 vault_type: Specification · Public
 ---
