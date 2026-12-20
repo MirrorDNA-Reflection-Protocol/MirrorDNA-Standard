@@ -180,20 +180,11 @@ jobs:
             reflective_report.json
             tools_report.json
 
-      - name: Comment PR with Report
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const report = fs.readFileSync('compliance_report.md', 'utf8');
-
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: report
-            });
+      - name: Publish compliance report in the Actions summary
+        if: always()
+        run: |
+          test -s compliance_report.md
+          cat compliance_report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail if critical violations
         if: steps.reflective_review.outputs.critical > 0

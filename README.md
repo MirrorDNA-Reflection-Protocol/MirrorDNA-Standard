@@ -121,7 +121,7 @@ Pull requests and pushes to main trigger a four-stage constitutional enforcement
 3. **Vault Integrity** -- Verifies artifact checksums when a vault directory exists
 4. **Compliance Validation** -- Runs the validator CLI against any manifests in the tree
 
-Critical violations block merge. Results are posted as PR comments with full reports.
+Critical violations fail the workflow. Read the report in the Actions job summary or download the compliance-report artifact.
 
 ## Ecosystem Position
 
