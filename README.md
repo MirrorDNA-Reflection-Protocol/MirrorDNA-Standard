@@ -114,14 +114,9 @@ MirrorDNA-Standard/
 
 ## CI Enforcement
 
-Pull requests and pushes to main trigger a four-stage constitutional enforcement pipeline:
+For matching changes, the [workflow](.github/workflows/constitutional-enforcement.yml) reviews specifications and tools, runs the passing and failing policy examples above, and checks Markdown documents with declared checksums. Critical review findings or a failed control fail the job.
 
-1. **Reflective Review** -- Scans specs and tools for principle violations
-2. **Truth-State Enforcement** -- Validates changed markdown against anti-hallucination rules
-3. **Vault Integrity** -- Verifies artifact checksums when a vault directory exists
-4. **Compliance Validation** -- Runs the validator CLI against any manifests in the tree
-
-Critical violations fail the workflow. Read the report in the Actions job summary or download the compliance-report artifact.
+The scan of changed Markdown is advisory. Vault reporting depends on a vault being present. For your own project, run the validator with its manifest and matching policy. Read the report in the Actions job summary or download the compliance-report artifact.
 
 ## Ecosystem Position
 

@@ -41,7 +41,7 @@ jobs:
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           # Install optional dependencies for enhanced functionality
-          pip install pyyaml
+          python -m pip install -r validators/requirements.txt
 
       - name: ⟡ Make tools executable
         run: |
@@ -110,11 +110,19 @@ jobs:
         id: validators
         run: |
           echo "::group::Compliance Validators"
-          # Run validators on any manifests found
+          python -m validators.cli --manifest examples/minimal_project_manifest.yaml --policy examples/example_reflection_policy.yaml --json > passing.json
+          jq -e '.overall_passed == true and .summary.checks_passed == 3' passing.json
+          sed 's/cite_or_silence: true/cite_or_silence: false/' examples/example_reflection_policy.yaml > "$RUNNER_TEMP/no-citation.yaml"
+          status=0
+          python -m validators.cli --manifest examples/minimal_project_manifest.yaml --policy "$RUNNER_TEMP/no-citation.yaml" --json > failing.json || status=$?
+          test "$status" -eq 1
+          jq -e '.overall_passed == false and .summary.checks_failed == 1 and any(.results[].errors[]; contains("cite_or_silence"))' failing.json
+          bash tools/checksums/verify_repo_checksums.sh .
+          # Also report whether project manifests are present outside the example set.
           if find . -name "mirrorDNA_manifest.yaml" -o -name "manifest.yaml" | grep -q .; then
-            python -m validators.cli --manifest mirrorDNA_manifest.yaml || echo "Validator check completed"
+            echo "::notice::Review additional manifests with the corresponding project policies."
           else
-            echo "No manifests found to validate"
+            echo "No additional project manifests found"
           fi
           echo "::endgroup::"
 
@@ -147,18 +155,20 @@ jobs:
 
           echo "" >> compliance_report.md
           echo "### 2. Truth-State Enforcement" >> compliance_report.md
-          echo "✓ FEU validation completed" >> compliance_report.md
+          echo "Advisory scan of changed Markdown. See the job log for findings." >> compliance_report.md
           echo "" >> compliance_report.md
 
           echo "### 3. Vault Integrity" >> compliance_report.md
-          echo "✓ Vault check completed" >> compliance_report.md
+          echo "Optional vault report. See the job log to determine whether a vault was present." >> compliance_report.md
           echo "" >> compliance_report.md
 
           echo "### 4. Compliance Validators" >> compliance_report.md
-          echo "✓ Validator check completed" >> compliance_report.md
+          echo "Policy controls and document checksums — ${{ steps.validators.outcome }}" >> compliance_report.md
           echo "" >> compliance_report.md
 
-          if [ "${{ steps.reflective_review.outputs.critical }}" -gt 0 ]; then
+          if [ "${{ steps.validators.outcome }}" != "success" ]; then
+            echo "## Checks incomplete or failed" >> compliance_report.md
+          elif [ "${{ steps.reflective_review.outputs.critical }}" -gt 0 ]; then
             echo "## ✗ Result: FAILED" >> compliance_report.md
             echo "Critical violations detected. Review required before merge." >> compliance_report.md
           elif [ "${{ steps.reflective_review.outputs.violations }}" -gt 0 ]; then
