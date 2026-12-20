@@ -1,15 +1,48 @@
-# MirrorDNA-Standard
+# ⟡ MirrorDNA Standard
 
-**Constitutional governance specification for AI systems that require verifiable compliance, anti-hallucination enforcement, and auditable continuity.**
+**An AI project says it cites its sources. What happens when you switch that rule off?**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![MirrorDNA Compliant](badges/verified-reflective.svg)](spec/mirrorDNA-standard-v1.0.md)
+Run the example below. Three checks pass with the supplied policy. Change one setting, `cite_or_silence`, and the validator flags the project as non-compliant.
 
----
+[Try Active Mirror in a browser](https://activemirror.ai/try/) · [Run the one-digit test](https://github.com/MirrorDNA-Reflection-Protocol/activemirror-journey#the-one-digit-test) · [Read the specification](spec/mirrorDNA-standard-v1.0.md)
 
-MirrorDNA-Standard is the protocol layer of the MirrorDNA ecosystem. It defines what compliant reflective AI behavior means, provides machine-checkable JSON Schemas for configuration validation, and ships a Python CLI that verifies conformance against three graduated compliance levels.
+MirrorDNA Standard defines three levels of requirements for AI projects. The Python validator checks project files against those requirements. A passing configuration alone cannot tell you whether a running model actually cites a source.
 
-This is a specification repository. It defines rules that products implement, not a product itself.
+## Validator
+
+Run from a fresh checkout with Python 3.11 or 3.12 in a virtual environment.
+
+```sh
+git clone --depth 1 https://github.com/MirrorDNA-Reflection-Protocol/MirrorDNA-Standard.git
+cd MirrorDNA-Standard
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r validators/requirements.txt
+python -m validators.cli --manifest examples/minimal_project_manifest.yaml --policy examples/example_reflection_policy.yaml --json
+```
+
+**Change one rule.** This creates a temporary copy of the example policy on macOS or Linux. The second command should report one failed check and exit with a nonzero status.
+
+```sh
+trial=$(mktemp -d)
+sed 's/cite_or_silence: true/cite_or_silence: false/' examples/example_reflection_policy.yaml > "$trial/policy.yaml"
+python -m validators.cli --manifest examples/minimal_project_manifest.yaml --policy "$trial/policy.yaml" --json
+```
+
+| Run | Reflection | Overall result |
+| --- | --- | --- |
+| [Example policy](examples/example_reflection_policy.yaml) | Pass | 3 of 3 checks pass |
+| Same policy with `cite_or_silence: false` | Fail | 2 of 3 checks pass |
+
+For Level 2, include the continuity profile.
+
+```sh
+python -m validators.cli --manifest examples/level2_project_manifest.yaml --policy examples/example_reflection_policy.yaml --profile examples/example_continuity_profile.yaml --json
+```
+
+## What does ⟡ mean?
+
+[Glyphsig Law](spec/glyphsig-law.md#meta-glyphs-structural) calls ⟡ the **Reflection Seal**. The [glossary](spec/glossary.md) describes named markers such as ⟡⟦CONTINUITY⟧. Each marker expresses a claim. Check the record behind it before relying on it.
 
 ## What It Defines
 
@@ -33,51 +66,9 @@ Systems declare their level in a project manifest and are validated against that
 
 Detailed requirements: [`spec/compliance_levels.md`](spec/compliance_levels.md)
 
-## Validator
+## Validator Architecture
 
-The repository includes a Python CLI that checks project configurations against the Standard.
-
-```bash
-# Install
-git clone https://github.com/MirrorDNA-Reflection-Protocol/MirrorDNA-Standard.git
-cd MirrorDNA-Standard
-pip install -r validators/requirements.txt
-
-# Validate a Level 1 project
-python -m validators.cli \
-  --manifest mirrorDNA_manifest.yaml \
-  --policy reflection_policy.yaml
-
-# Validate a Level 2+ project
-python -m validators.cli \
-  --manifest mirrorDNA_manifest.yaml \
-  --policy reflection_policy.yaml \
-  --profile continuity_profile.yaml
-
-# Machine-readable output
-python -m validators.cli --manifest manifest.yaml --policy policy.yaml --json
-```
-
-The validator auto-detects actual compliance level versus declared level and returns a structured report with pass/fail status and actionable recommendations.
-
-### Validator Architecture
-
-```
-CLI (cli.py)
-  |
-  v
-Loader (loader.py) --- validates against JSON Schemas
-  |
-  v
-Orchestrator (validator.py)
-  |
-  +--- reflection_checks.py      Level 1+ checks
-  +--- continuity_checks.py      Level 2+ checks
-  +--- trustbydesign_checks.py   Trust marker checks
-  |
-  v
-Report (report.py) --- PASS / FAIL + recommendations
-```
+The [CLI](validators/cli.py) loads configuration with the [schema loader](validators/loader.py), runs the [checks](validators/checks/) and formats a [report](validators/report.py).
 
 ## Schemas
 
@@ -123,14 +114,9 @@ MirrorDNA-Standard/
 
 ## CI Enforcement
 
-Pull requests and pushes to main trigger a four-stage constitutional enforcement pipeline:
+For matching changes, the [workflow](.github/workflows/constitutional-enforcement.yml) reviews specifications and tools, runs the passing and failing policy examples above, and checks Markdown documents with declared checksums. Critical review findings or a failed control fail the job.
 
-1. **Reflective Review** -- Scans specs and tools for principle violations
-2. **Truth-State Enforcement** -- Validates changed markdown against anti-hallucination rules
-3. **Vault Integrity** -- Verifies artifact checksums when a vault directory exists
-4. **Compliance Validation** -- Runs the validator CLI against any manifests in the tree
-
-Critical violations block merge. Results are posted as PR comments with full reports.
+The scan of changed Markdown is advisory. Vault reporting depends on a vault being present. For your own project, run the validator with its manifest and matching policy. Read the report in the Actions job summary or download the compliance-report artifact.
 
 ## Ecosystem Position
 
@@ -167,7 +153,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Key requirements:
 
 - All specs under `/spec` follow lineage tracking (predecessor/successor fields)
 - Run validators before submitting a pull request
-- Run checksum verification: `./tools/checksums/verify_repo_checksums.sh`
+- Run `bash tools/checksums/verify_repo_checksums.sh` to check document integrity.
 - Follow AHP: cite or mark as unknown -- no ungrounded claims
 
 ## Documentation
